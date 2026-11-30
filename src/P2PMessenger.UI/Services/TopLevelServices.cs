@@ -56,7 +56,6 @@ public sealed class TopLevelServices : IClipboardService, ICodeFileService
         {
             Title = UiText.ProfileFileTitle,
             SuggestedFileName = suggestedName,
-            DefaultExtension = "txt",
             FileTypeChoices = [TextFiles],
         });
         if (file is null)
@@ -67,9 +66,14 @@ public sealed class TopLevelServices : IClipboardService, ICodeFileService
         try
         {
             await using Stream stream = await file.OpenWriteAsync();
-            stream.SetLength(0);
+            if (stream.CanSeek)
+            {
+                stream.SetLength(0);
+            }
+
             byte[] bytes = Encoding.UTF8.GetBytes(text);
             await stream.WriteAsync(bytes, cancellationToken);
+            await stream.FlushAsync(cancellationToken);
             return new CodeFileResult(CodeFileStatus.Done, text);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
@@ -92,7 +96,6 @@ public sealed class TopLevelServices : IClipboardService, ICodeFileService
         {
             Title = UiText.ProfileImageFileTitle,
             SuggestedFileName = suggestedName,
-            DefaultExtension = "png",
             FileTypeChoices = [FilePickerFileTypes.ImagePng],
         });
         if (file is null)
@@ -103,8 +106,13 @@ public sealed class TopLevelServices : IClipboardService, ICodeFileService
         try
         {
             await using Stream stream = await file.OpenWriteAsync();
-            stream.SetLength(0);
+            if (stream.CanSeek)
+            {
+                stream.SetLength(0);
+            }
+
             await stream.WriteAsync(png, cancellationToken);
+            await stream.FlushAsync(cancellationToken);
             return new CodeFileResult(CodeFileStatus.Done, null);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)

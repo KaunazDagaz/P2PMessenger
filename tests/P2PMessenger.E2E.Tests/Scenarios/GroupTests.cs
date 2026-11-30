@@ -284,8 +284,10 @@ public sealed class GroupTests
     private static async Task OpenGroupAsync(Device device, string groupName)
     {
         await device.ClickUntilAsync(
-            () => device.TryNamed<ItemsControl>("ChatItems")?.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(button => button.IsEffectivelyVisible && string.Equals(AutomationProperties.GetName(button), groupName, StringComparison.Ordinal)),
+            () => device.TryNamed<ItemsControl>("ChatItems") is { } chats
+                ? chats.GetVisualDescendants().OfType<Button>()
+                    .FirstOrDefault(button => button.IsEffectivelyVisible && string.Equals(AutomationProperties.GetName(button), groupName, StringComparison.Ordinal))
+                : device.TryNamed<Button>("BackButton"),
             () => string.Equals(device.Title, groupName, StringComparison.Ordinal),
             $"{device.Name} opens the group {groupName}");
     }

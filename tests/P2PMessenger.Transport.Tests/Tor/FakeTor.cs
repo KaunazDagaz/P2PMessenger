@@ -105,13 +105,13 @@ internal sealed class FakeTor : IAsyncDisposable
     {
         using var socket = await listener.AcceptSocketAsync(cancellationToken);
         await using var stream = new NetworkStream(socket, ownsSocket: false);
+        using var reader = new StreamReader(stream, Encoding.ASCII);
         lock (gate)
         {
             client = stream;
         }
 
         connected.TrySetResult();
-        using var reader = new StreamReader(stream, Encoding.ASCII);
         while (!cancellationToken.IsCancellationRequested)
         {
             var command = await reader.ReadLineAsync(cancellationToken);

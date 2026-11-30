@@ -68,11 +68,10 @@ public sealed class DiscoveryTests
         await Eventually.HoldsAsync(() => alice.ContactFor(bob).IsAdded && alice.ContactFor(carol).IsAdded, cancellationToken);
         Assert.Equal(SendOutcome.Queued, (await alice.Messenger.SendAsync(bob.Identity.Keys.IdentityKey, secret, cancellationToken)).Outcome);
         await Eventually.HoldsAsync(() => bob.Messenger.Chats.MessagesWith(alice.Identity.Keys.IdentityKey).Count == 1, cancellationToken);
-        await Task.Delay(300, cancellationToken);
+        await Eventually.HoldsAsync(() => AppPeer.HubOfThisTest.Sent.Count >= 20, cancellationToken);
 
         var sent = AppPeer.HubOfThisTest.Sent;
 
-        Assert.True(sent.Count >= 20, $"Only {sent.Count} datagrams were sent.");
         Assert.All(sent, static datagram => Assert.Equal(Announcement.Length, datagram.Length));
         List<byte[]> forbidden = [Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes("P2PM1-")];
         foreach (var peer in new[] { alice, bob, carol })
