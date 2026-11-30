@@ -65,14 +65,14 @@
 
     <Style Selector="ItemsControl.toasts">
         <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="VerticalAlignment" Value="Top" />
         <Setter Property="Padding" Value="12" />
-        <Setter Property="Margin" Value="4,4,4,72" />
+        <Setter Property="Margin" Value="4,56,4,4" />
         <Setter Property="MaxWidth" Value="444" />
     </Style>
     <Style Selector=":is(UserControl).compact ItemsControl.toasts">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Margin" Value="0,0,0,64" />
+        <Setter Property="Margin" Value="0,52,0,0" />
         <Setter Property="MaxWidth" Value="10000" />
     </Style>
     <Style Selector="Border.toast">

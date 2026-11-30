@@ -175,6 +175,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="vm:ToastViewModel">
                         <Border Classes="notice toast"
+                                IsHitTestVisible="{Binding IsSticky}"
                                 Classes.success="{Binding IsSuccess}"
                                 Classes.warning="{Binding IsWarning}"
                                 Classes.danger="{Binding IsError}">
@@ -186,6 +187,7 @@
                                         Height="28"
                                         MinHeight="28"
                                         VerticalAlignment="Top"
+                                        IsVisible="{Binding IsSticky}"
                                         Command="{Binding DismissCommand}"
                                         AutomationProperties.Name="{x:Static res:UiText.CommonDismiss}">
                                     <c:Icon Data="{StaticResource IconClose}" Size="14" HorizontalAlignment="Center" VerticalAlignment="Center" />

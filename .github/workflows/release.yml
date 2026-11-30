@@ -319,7 +319,22 @@ jobs:
         run: dotnet restore src/P2PMessenger.Android --locked-mode
 
       - name: Install Android SDK components
-        run: dotnet build src/P2PMessenger.Android -t:InstallAndroidDependencies --no-restore -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if dotnet build src/P2PMessenger.Android -t:InstallAndroidDependencies --no-restore -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true; then
+              exit 0
+            else
+              status=$?
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Android SDK component installation failed after $attempt attempts."
+              exit "$status"
+            fi
+            echo "::warning::Android SDK component installation failed (attempt $attempt of 3); retrying."
+            sleep "$((attempt * 15))"
+          done
 
       - name: Check for vulnerable packages
         run: |

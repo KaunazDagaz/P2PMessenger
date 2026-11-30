@@ -18,9 +18,9 @@ public sealed class ToastCenter : IToastService, IDisposable
 
     public ObservableCollection<ToastViewModel> Items { get; } = [];
 
-    public TimeSpan Lifetime { get; set; } = TimeSpan.FromSeconds(6);
+    public TimeSpan Lifetime { get; set; } = TimeSpan.FromSeconds(2);
 
-    public TimeSpan ErrorLifetime { get; set; } = TimeSpan.FromSeconds(10);
+    public TimeSpan ErrorLifetime { get; set; } = TimeSpan.FromSeconds(2);
 
     public void Show(ToastKind kind, string text, bool sticky = false)
     {
