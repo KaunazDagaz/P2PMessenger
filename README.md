@@ -22,6 +22,7 @@ Bachelor diploma project "Secure Decentralized P2P Messenger with End-to-End Enc
 | `tests/` | One test project per layer and one for each head, integration tests, headless UI tests and end-to-end tests |
 | `tools/` | `get-tor.ps1`, which downloads the pinned Tor Expert Bundles into `tools/tor` (not committed; see [Tor](#tor)) |
 | `API.md` | The description of the API: the wire protocol between two apps and the application interface used by the screens (see [Back-end](#back-end)) |
+| `CRYPTOGRAPHY.md` | Cryptographic theoretical foundations, architecture, key management, threat model, standards compliance, attack simulations, performance benchmarks, criterion verification matrix and references |
 
 Dependency rules: `Core` references no other project and uses no I/O or platform API; `Transport` and `Storage` reference `Core`; `Application` references `Core`, `Transport` and `Storage`; `UI` references `Application`; the two heads reference `UI`. The architecture tests in `P2PMessenger.Integration.Tests` and `P2PMessenger.Core.Tests` enforce them.
 
