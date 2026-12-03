@@ -22,6 +22,7 @@ Bachelor diploma project "Secure Decentralized P2P Messenger with End-to-End Enc
 | `tests/` | One test project per layer and one for each head, integration tests, headless UI tests and end-to-end tests |
 | `tools/` | `get-tor.ps1`, which downloads the pinned Tor Expert Bundles into `tools/tor` (not committed; see [Tor](#tor)) |
 | `API.md` | The description of the API: the wire protocol between two apps and the application interface used by the screens (see [Back-end](#back-end)) |
+| `CICD.md` | The CI/CD pipeline documentation: workflow diagrams, stages, artifacts, environments, security controls and the criterion compliance table (see [Continuous integration](#continuous-integration)) |
 | `CRYPTOGRAPHY.md` | Cryptographic theoretical foundations, architecture, key management, threat model, standards compliance, attack simulations, performance benchmarks, criterion verification matrix and references |
 
 Dependency rules: `Core` references no other project and uses no I/O or platform API; `Transport` and `Storage` reference `Core`; `Application` references `Core`, `Transport` and `Storage`; `UI` references `Application`; the two heads reference `UI`. The architecture tests in `P2PMessenger.Integration.Tests` and `P2PMessenger.Core.Tests` enforce them.
@@ -270,13 +271,26 @@ Only the main activity is exported, because the launcher starts it; the camera s
 
 ## Continuous integration
 
-GitHub Actions runs `.github/workflows/ci.yml` on every push and pull request. The actions are pinned to commit SHAs, and the workflow can only read the repository.
+The full CI/CD documentation is in [`CICD.md`](CICD.md):
+
+| What | Where |
+| --- | --- |
+| Criterion compliance table (claimed requirement, implementation, verification) | [Criterion compliance table](CICD.md#1-criterion-compliance-table) |
+| Tool choice and pipeline configuration files | [Tool choice and configuration files](CICD.md#2-tool-choice-and-configuration-files) |
+| CI and release pipeline diagrams | [Pipeline diagrams](CICD.md#3-pipeline-diagrams) |
+| What is automated at each stage and why | [What is automated and why](CICD.md#4-what-is-automated-and-why) |
+| CI and release artifacts | [Artifacts](CICD.md#5-artifacts) |
+| Dev, Test and Production environments and delivery model | [Environments and delivery model](CICD.md#6-environments-and-delivery-model) |
+| Quality gates, error handling and security controls | [Quality, error handling, and security](CICD.md#7-quality-error-handling-and-security) |
+| Running the CI checks locally | [Reproducing CI checks locally](CICD.md#8-reproducing-ci-checks-locally) |
+
+GitHub Actions runs `.github/workflows/ci.yml` on every push, pull request and manual dispatch (`workflow_dispatch`). The actions are pinned to commit SHAs, and the workflow can only read the repository.
 
 - **Desktop**, on Windows and Linux: a locked restore, the format check, a Release build (warnings are errors) and the tests with coverage. The coverage reports are uploaded as the `test-results-<OS>` artifact. On Linux the job also fails if `dotnet list package --vulnerable --include-transitive` finds a vulnerable package.
 - **Coverage**, on Linux, once the desktop jobs have passed: ReportGenerator, pinned in `.config/dotnet-tools.json`, merges the reports of the Linux run. The job summary shows the coverage by assembly, the `coverage-report` artifact holds the HTML report. The job fails when the line coverage of the desktop solution's assemblies, test assemblies left out, is below 70 %. GitHub's own code-coverage feature is not used: it needs GitHub Code Quality, which is offered to organizations on the Team and Enterprise Cloud plans.
 - **Android**, on Linux: Microsoft OpenJDK 21 (the newest JDK the android workload supports), the android workload and the Android SDK parts the project needs, then a locked restore, a Debug build with the .NET code inside the APK, and the same check for vulnerable packages.
 - Android SDK component installation in CI and releases is attempted up to three times, with 15- and 30-second delays between attempts, to tolerate temporary download failures. The step fails if every attempt fails or its 10-minute timeout expires.
-- For pull requests and `main`, the desktop builds and the Debug APK are uploaded as CI artifacts. Each CI run signs the Debug APK with a temporary debug key, so uninstall the previous debug build before installing another one.
+- For pull requests, `main` and manual runs, the desktop builds and the Debug APK are uploaded as CI artifacts. Each CI run signs the Debug APK with a temporary debug key, so uninstall the previous debug build before installing another one.
 
 ## Releases and verification
 
