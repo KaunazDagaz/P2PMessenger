@@ -264,3 +264,63 @@ jobs:
           name: android-apk
           path: src/P2PMessenger.Android/bin/Debug/net10.0-android36.1/*-Signed.apk
           if-no-files-found: error
+
+  sonar:
+    name: SonarQube Cloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: (github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository) || github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore
+        run: |
+          dotnet restore P2PMessenger.Desktop.slnf --locked-mode
+          dotnet tool restore
+
+      - name: Authenticate with SonarQube Cloud
+        id: auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad
+
+      - name: Build, test and analyze
+        shell: bash
+        env:
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
+        run: |
+          dotnet tool run dotnet-sonarscanner begin \
+            /k:"KaunazDagaz_P2PMessenger" \
+            /o:"kaunazdagaz" \
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.scanner.skipJreProvisioning=true \
+            /d:sonar.coverageReportPaths="TestResults/sonar/SonarQube.xml" \
+            /d:sonar.exclusions="src/P2PMessenger.UI/Resources/UiText.Designer.cs" \
+            /d:sonar.qualitygate.wait=true
+          dotnet build P2PMessenger.Desktop.slnf --configuration Release --no-restore -p:TreatWarningsAsErrors=false
+          dotnet test --solution P2PMessenger.Desktop.slnf --configuration Release --no-build --results-directory TestResults
+          dotnet reportgenerator "-reports:TestResults/*.xml" "-targetdir:TestResults/sonar" "-reporttypes:SonarQube" "-assemblyfilters:+P2PMessenger.*;-*.Tests"
+          dotnet tool run dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+          {
+            echo "### SonarQube Cloud"
+            echo "- **Quality Gate:** Passed ([Dashboard](https://sonarcloud.io/summary/new_code?id=KaunazDagaz_P2PMessenger))"
+          } >> "$GITHUB_STEP_SUMMARY"

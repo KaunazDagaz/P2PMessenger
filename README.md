@@ -1,6 +1,7 @@
 # P2PMessenger
 
 [![CI](https://github.com/KaunazDagaz/P2PMessenger/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KaunazDagaz/P2PMessenger/actions/workflows/ci.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=KaunazDagaz_P2PMessenger&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=KaunazDagaz_P2PMessenger)
 
 A friend-to-friend messenger for small groups of people, for the times their usual messenger stops working: weak or no internet, travel without mobile data, or an internet shutdown. Messages are end-to-end encrypted and travel directly between the devices, over a shared Wi-Fi network or one phone's hotspot, or over Tor onion services. There is no server. Clients for Windows, Linux and Android.
 
@@ -289,6 +290,7 @@ GitHub Actions runs `.github/workflows/ci.yml` on every push, pull request and m
 - **Desktop**, on Windows and Linux: a locked restore, the format check, a Release build (warnings are errors) and the tests with coverage. The coverage reports are uploaded as the `test-results-<OS>` artifact. On Linux the job also fails if `dotnet list package --vulnerable --include-transitive` finds a vulnerable package.
 - **Coverage**, on Linux, once the desktop jobs have passed: ReportGenerator, pinned in `.config/dotnet-tools.json`, merges the reports of the Linux run. The job summary shows the coverage by assembly, the `coverage-report` artifact holds the HTML report. The job fails when the line coverage of the desktop solution's assemblies, test assemblies left out, is below 70 %. GitHub's own code-coverage feature is not used: it needs GitHub Code Quality, which is offered to organizations on the Team and Enterprise Cloud plans.
 - **Android**, on Linux: Microsoft OpenJDK 21 (the newest JDK the android workload supports), the android workload and the Android SDK parts the project needs, then a locked restore, a Debug build with the .NET code inside the APK, and the same check for vulnerable packages.
+- **SonarQube Cloud**, on Linux: authenticates with GitHub Actions OIDC (`SonarSource/sonarqube-auth-action`, no static token), runs `dotnet-sonarscanner` (pinned in `.config/dotnet-tools.json`) with merged `ReportGenerator` coverage (`SonarQube` format), checks bugs, vulnerabilities, code smells and security hotspots, and enforces the SonarQube Cloud Quality Gate (`sonar.qualitygate.wait=true`).
 - Android SDK component installation in CI and releases is attempted up to three times, with 15- and 30-second delays between attempts, to tolerate temporary download failures. The step fails if every attempt fails or its 10-minute timeout expires.
 - For pull requests, `main` and manual runs, the desktop builds and the Debug APK are uploaded as CI artifacts. Each CI run signs the Debug APK with a temporary debug key, so uninstall the previous debug build before installing another one.
 
