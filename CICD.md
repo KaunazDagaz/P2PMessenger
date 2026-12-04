@@ -3,7 +3,7 @@
 [![CI](https://github.com/KaunazDagaz/P2PMessenger/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/KaunazDagaz/P2PMessenger/actions/workflows/ci.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=KaunazDagaz_P2PMessenger&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=KaunazDagaz_P2PMessenger)
 
-P2PMessenger is a serverless peer-to-peer messenger for Windows, Linux and Android. Its build, quality verification, dependency auditing, packaging, signing and release publishing are automated on GitHub Actions through two workflows - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) for continuous integration and [`.github/workflows/release.yml`](.github/workflows/release.yml) for continuous delivery - together with automated weekly dependency updates in [`.github/dependabot.yml`](.github/dependabot.yml).
+P2PMessenger is a serverless peer-to-peer messenger for Windows, Linux and Android. Its build, quality verification, dependency auditing, packaging, signing, release publishing and environment provisioning are automated on GitHub Actions through three workflows - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) for continuous integration, [`.github/workflows/release.yml`](.github/workflows/release.yml) for continuous delivery and [`.github/workflows/infra.yml`](.github/workflows/infra.yml) for Terraform Infrastructure as Code - together with automated weekly dependency updates in [`.github/dependabot.yml`](.github/dependabot.yml).
 
 ## Contents
 
@@ -44,6 +44,14 @@ P2PMessenger is a serverless peer-to-peer messenger for Windows, Linux and Andro
 | Code smells, bugs, vulnerabilities | Analyzed by SonarQube Cloud (`Sonar way` Quality Gate: Reliability, Security and Maintainability ratings plus Security Hotspots) alongside Roslyn analyzers (`AnalysisLevel=latest-recommended`, `TreatWarningsAsErrors=true` in [`Directory.Build.props`](Directory.Build.props)) and `dotnet list package --vulnerable --include-transitive` | Inspect Issues and Security Hotspots on SonarQube Cloud and the `Build` and `Check for vulnerable packages` steps in CI |
 | PR quality rules (successful pipeline and pull-request workflow) | Changes merge into `main` through pull requests checked by GitHub Actions status checks (`Desktop (windows-latest)`, `Desktop (ubuntu-latest)`, `Coverage`, `Android`, `SonarQube Cloud`) and protected branch/ruleset rules configured on `main` | Inspect the repository's pull-request history and GitHub branch protection / ruleset settings on `main` |
 
+### Maximum requirements: Direction 5 — Infrastructure as Code
+
+| Claimed in criterion | Where implemented | How to verify |
+| --- | --- | --- |
+| Terraform | [`infra/terraform/`](infra/terraform) (`versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`) using the official `integrations/github` (`~> 6.13.0`) provider, validated on every change by [`.github/workflows/infra.yml`](.github/workflows/infra.yml) (`hashicorp/setup-terraform`, SHA-pinned) and kept up to date by [`.github/dependabot.yml`](.github/dependabot.yml) | Inspect [`infra/terraform/`](infra/terraform), [`.github/workflows/infra.yml`](.github/workflows/infra.yml) and `Infrastructure` workflow runs |
+| Automated environment creation | [`.github/workflows/infra.yml`](.github/workflows/infra.yml) (`validate` job on `push`/`pull_request` + `provision` job via `workflow_dispatch` running idempotent `terraform plan` / `terraform apply` with the `INFRA_GITHUB_TOKEN` GitHub Secret) automatically creates and reconciles the `dev`, `test` and `production` GitHub Actions environments, deployment branch/tag policies and environment variables, protected by `lifecycle { prevent_destroy = true }` | Run `Infrastructure` (`workflow_dispatch` with `plan` or `apply`) and inspect GitHub **Settings → Environments** |
+| Versioned environments | [`infra/terraform/environments/dev.tfvars`](infra/terraform/environments/dev.tfvars), [`test.tfvars`](infra/terraform/environments/test.tfvars) and [`production.tfvars`](infra/terraform/environments/production.tfvars) tracked in Git with SemVer-validated `environment_version` (`1.0.0`) written to each GitHub Environment as `ENVIRONMENT_VERSION`, `ENVIRONMENT_TIER`, `BUILD_CONFIGURATION` and `SIGNING_MODE` variables | Inspect the `.tfvars` files in Git history and the Environment Variables shown in GitHub **Settings → Environments** |
+
 ## 2. Tool choice and configuration files
 
 **GitHub Actions** is used as the CI/CD platform because:
@@ -59,7 +67,9 @@ P2PMessenger is a serverless peer-to-peer messenger for Windows, Linux and Andro
 | --- | --- |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Continuous integration: Desktop (Windows and Linux), merged coverage gate (`>= 70 %`), Android Debug build and SonarQube Cloud Quality Gate on every `push`, `pull_request` and manual `workflow_dispatch` |
 | [`.github/workflows/release.yml`](.github/workflows/release.yml) | Continuous delivery: semantic versioning, verification gate, self-contained Windows/Linux packaging, signed universal Android Release APK, checksums and GitHub Release publishing |
-| [`.github/dependabot.yml`](.github/dependabot.yml) | Weekly automated dependency update pull requests for NuGet, .NET SDK and GitHub Actions |
+| [`.github/workflows/infra.yml`](.github/workflows/infra.yml) | Infrastructure as Code: validates Terraform formatting and schema on `push`/`pull_request` and provisions versioned GitHub Actions environments via `workflow_dispatch` |
+| [`.github/dependabot.yml`](.github/dependabot.yml) | Weekly automated dependency update pull requests for NuGet, .NET SDK, Terraform providers and GitHub Actions |
+| [`infra/terraform/`](infra/terraform) | Terraform configuration (`versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`) and versioned environment definitions (`environments/dev.tfvars`, `test.tfvars`, `production.tfvars`) managing GitHub Actions environments |
 | [`Directory.Build.props`](Directory.Build.props) | Shared MSBuild quality and security rules: `AnalysisLevel=latest-recommended`, `EnforceCodeStyleInBuild=true`, `TreatWarningsAsErrors=true`, `Deterministic=true`, `RestorePackagesWithLockFile=true`, `NuGetAudit=true` |
 | [`.editorconfig`](.editorconfig) | Formatting and C# code-style rules enforced by `dotnet format --verify-no-changes` and Roslyn analyzers |
 | [`global.json`](global.json) | Pins the .NET SDK (`10.0.404`, `rollForward: patch`) and configures `Microsoft.Testing.Platform` |
@@ -124,6 +134,15 @@ flowchart TD
     pub["Publish release (ubuntu-latest, env: production, contents: write)<br/>1. Download all platform artifacts<br/>2. Copy THIRD-PARTY-NOTICES.txt & generate SHA256SUMS.txt<br/>3. Assemble release-notes.md & upload release-bundle<br/>4. If tag push: gh release create --verify-tag"]
 ```
 
+### 3.3 Infrastructure as Code pipeline (`infra.yml`)
+
+```mermaid
+flowchart LR
+    trigger["Trigger: push/PR on infra/terraform<br/>or manual workflow_dispatch"] --> val
+    val["Validate Terraform (ubuntu-latest)<br/>1. hashicorp/setup-terraform<br/>2. terraform fmt -check -recursive<br/>3. terraform init -backend=false<br/>4. terraform validate & .tfvars check"]
+    val --> prov["Provision environments (workflow_dispatch: plan/apply)<br/>1. Verify INFRA_GITHUB_TOKEN secret<br/>2. Idempotent import of existing resources<br/>3. terraform plan or apply for dev, test, production<br/>4. Write versioned summary to Job Summary"]
+```
+
 ## 4. What is automated and why
 
 | Stage | Workflow / Job | Tool or command | Why it is automated |
@@ -143,7 +162,9 @@ flowchart TD
 | Signed Android Release APK build | `release.yml` (`android`, `production` env) | `dotnet publish -c Release` (partial IL trimming, R8 shrinking, 3 ABIs) signed with keystore from GitHub Secrets, followed by `rm -f` (`if: always()`) | Ensures consistent release signing for sideloaded upgrades without ever committing the keystore or leaving it on the runner |
 | Post-packaging verification | `release.yml` (`windows`, `linux`, `android`) | `tools/verify-release.ps1` and `apksigner verify --print-certs` | Validates required files, Tor binaries, license notices, absence of `.pdb` or pluggable transports, all 3 Android ABIs, 16 KB ELF64 alignment and APK signature before publication |
 | Checksums and GitHub Release creation | `release.yml` (`publish`, `production` env) | `sha256sum`, generated `release-notes.md`, `gh release create --verify-tag` | Eliminates manual uploads and publishes verified binaries, notices, signing certificate digest and `SHA256SUMS.txt` atomically |
-| Dependency maintenance | `.github/dependabot.yml` | Dependabot (`weekly` for `nuget`, `dotnet-sdk`, `github-actions`) | Keeps libraries, SDK patches and SHA-pinned Actions current through CI-checked pull requests |
+| Terraform IaC validation | `infra.yml` (`validate`) | `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate` | Ensures every change to `infra/terraform/` is formatted, syntactically valid and preserves all versioned `.tfvars` definitions |
+| Automated versioned environment provisioning | `infra.yml` (`provision`) | `terraform plan` / `terraform apply` with idempotent `terraform import` and `INFRA_GITHUB_TOKEN` | Creates and reconciles `dev`, `test` and `production` GitHub environments, deployment branch/tag policies and `ENVIRONMENT_VERSION` variables without manual UI drift |
+| Dependency maintenance | `.github/dependabot.yml` | Dependabot (`weekly` for `nuget`, `dotnet-sdk`, `terraform`, `github-actions`) | Keeps libraries, SDK patches, Terraform providers and SHA-pinned Actions current through CI-checked pull requests |
 
 ## 5. Artifacts
 
@@ -189,6 +210,8 @@ On Windows PowerShell, compare `(Get-FileHash <file> -Algorithm SHA256).Hash` ag
 | **Test** | GitHub Actions hosted runners (`windows-latest`, `ubuntu-latest`) | Automatic on every `push` and `pull_request` plus manual `workflow_dispatch` (`ci.yml`), and manual `workflow_dispatch` dry-runs (`release.yml`) | `Release` Desktop builds, `Debug` Android APK with embedded assemblies, or full dry-run release build | No production release publication; CI APKs use ephemeral debug keys; dry-runs skip `gh release create` | Automated regression testing (2,159 tests), format/lint/vulnerability checks, 70 % coverage gate, downloadable test artifacts and release rehearsal |
 | **Production** | GitHub Actions `production` environment (`ubuntu-latest` + `windows-latest`) | SemVer tag push (`vX.Y.Z` or `vX.Y.Z-*` for pre-releases) | `Release` self-contained Desktop builds and trimmed/R8 Release Android APK | Android release signing keystore and passwords stored exclusively in GitHub `production` environment secrets | Verified, signed cross-platform release packages, checksums and signing fingerprint published automatically to GitHub Releases |
 
+All three environments (`dev`, `test` and `production`) are versioned as Terraform variable files under [`infra/terraform/environments/`](infra/terraform/environments) (`dev.tfvars`, `test.tfvars`, `production.tfvars`) and provisioned through [`.github/workflows/infra.yml`](.github/workflows/infra.yml).
+
 ### Why CD publishes signed release packages instead of deploying a server
 
 P2PMessenger is intentionally decentralized and serverless: messages travel directly between users' devices over a local Wi-Fi network or Tor onion services, and there is no backend API server, central database or hosted web application. Because there is no server infrastructure to deploy to (such as a web host, Docker server or Kubernetes cluster), Continuous Delivery targets automated, verified **release artifact publishing** to GitHub Releases - directly matching the criterion's allowance for publishing artifacts as CD.
@@ -215,6 +238,7 @@ On Windows (`Release` build, 2026-11-28), 2,159 tests ran: 2,138 passed, 0 faile
 
 - **Secrets isolation:** Signing credentials (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) are stored only in GitHub Secrets under the `production` environment. The workflow fails fast if secrets are missing on a real tag push, writes the decoded keystore to `$RUNNER_TEMP/release.keystore` with `chmod 600`, and deletes it unconditionally with `if: always()`.
 - **OIDC secretless analysis:** The `sonar` job authenticates to SonarQube Cloud via GitHub Actions OpenID Connect (`SonarSource/sonarqube-auth-action`, pinned by commit SHA) with `id-token: write` scoped strictly to that job, running on `main` and same-repository pull requests targeting `main` (skipping non-`main` branch pushes and external fork pull requests) and eliminating any long-lived static `SONAR_TOKEN` secret.
+- **Infrastructure provisioning safety:** Terraform provisioning uses a repository-scoped fine-grained GitHub token stored only in the `INFRA_GITHUB_TOKEN` repository secret, protects every managed GitHub environment with `lifecycle { prevent_destroy = true }` so existing production signing secrets cannot be deleted, and excludes `.terraform/` and `*.tfstate*` in [`.gitignore`](.gitignore).
 - **No credentials in Git:** [`.gitignore`](.gitignore) excludes `*.keystore`, `*.jks`, `*.p12`, `*.pfx` and `.env`, and no keys, passwords or tokens exist in source or YAML files.
 - **Static vulnerability scanning:** Both `ci.yml` and `release.yml` fail if `dotnet list ... package --vulnerable --include-transitive --no-restore` reports any vulnerable package for Desktop or Android, complemented by MSBuild `NuGetAudit` (`all`, `low`) and weekly Dependabot pull requests.
 - **Supply-chain hardening:** Every third-party GitHub Action is pinned to a full 40-character commit SHA. Both workflows set top-level `permissions: contents: read` (granting `contents: write` strictly to the `publish` job in `release.yml`) and `persist-credentials: false` on every `actions/checkout`. Downloaded Tor Expert Bundles are verified against the Tor Browser Developers' OpenPGP key and pinned SHA-256 hashes, and `vc_redist.x64.exe` is verified via `Get-AuthenticodeSignature` against Microsoft Corporation.
@@ -239,4 +263,12 @@ To verify a packaged Desktop folder/zip or Release APK with the same release gat
 ```powershell
 pwsh -File tools/verify-release.ps1 -Mode Desktop -Path <publish-folder-or-zip> -Platform win-x64
 pwsh -File tools/verify-release.ps1 -Mode Apk -Path <release.apk>
+```
+
+To validate the Terraform Infrastructure as Code definitions locally:
+
+```powershell
+terraform -chdir=infra/terraform fmt -check -recursive
+terraform -chdir=infra/terraform init -backend=false
+terraform -chdir=infra/terraform validate
 ```
