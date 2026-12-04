@@ -495,3 +495,7 @@ tor-expert-bundle*
 /AGENTS.md
 /CLAUDE.md
 /tools/tor/
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
