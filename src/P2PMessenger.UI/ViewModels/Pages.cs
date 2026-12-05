@@ -51,7 +51,9 @@ public sealed class Pages
             services.Background is not null,
             services.SetTorAsync,
             services.CanSendPcCopy,
-            services.CanReceivePcCopy));
+            services.CanReceivePcCopy,
+            TimeZoneInfo.Local,
+            services.Appearance));
 
     public BackgroundViewModel Background(bool firstRun) =>
         Own(new BackgroundViewModel(services.Background ?? throw new InvalidOperationException("This platform has no background service."), services.QuitAsync, navigation, firstRun));

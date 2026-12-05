@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using P2PMessenger.Application;
+using P2PMessenger.Application.Background;
 using P2PMessenger.Application.Chats;
 using P2PMessenger.Application.Connections;
 using P2PMessenger.Application.Contacts;
@@ -23,6 +24,7 @@ public sealed partial class ContactListViewModel : PageViewModel
     private readonly Pages pages;
     private readonly Func<bool, CancellationToken, Task>? setTor;
     private readonly TimeZoneInfo timeZone;
+    private readonly AppearanceSettings appearance;
     private object? selection;
 
     [ObservableProperty]
@@ -59,6 +61,12 @@ public sealed partial class ContactListViewModel : PageViewModel
 
     [ObservableProperty]
     private bool isMenuOpen;
+
+    [ObservableProperty]
+    private string themeMenuText = string.Empty;
+
+    [ObservableProperty]
+    private string reduceMotionMenuText = string.Empty;
 
     public ContactListViewModel(Messenger messenger, IUiThread uiThread, INavigationService navigation, Pages pages, bool offersPassphrase)
         : this(messenger, uiThread, navigation, pages, offersPassphrase, false, null, false, false)
@@ -100,6 +108,22 @@ public sealed partial class ContactListViewModel : PageViewModel
         bool offersSendPcCopy,
         bool offersReceivePcCopy,
         TimeZoneInfo timeZone)
+        : this(messenger, uiThread, navigation, pages, offersPassphrase, offersBackground, setTor, offersSendPcCopy, offersReceivePcCopy, timeZone, null)
+    {
+    }
+
+    public ContactListViewModel(
+        Messenger messenger,
+        IUiThread uiThread,
+        INavigationService navigation,
+        Pages pages,
+        bool offersPassphrase,
+        bool offersBackground,
+        Func<bool, CancellationToken, Task>? setTor,
+        bool offersSendPcCopy,
+        bool offersReceivePcCopy,
+        TimeZoneInfo timeZone,
+        AppearanceSettings? appearance)
     {
         ArgumentNullException.ThrowIfNull(messenger);
         ArgumentNullException.ThrowIfNull(uiThread);
@@ -113,12 +137,14 @@ public sealed partial class ContactListViewModel : PageViewModel
         this.pages = pages;
         this.setTor = setTor;
         this.timeZone = timeZone;
+        this.appearance = appearance ?? new AppearanceSettings(new InMemorySettingsStore());
         OffersPassphrase = offersPassphrase;
         OffersBackground = offersBackground;
         OffersSendPcCopy = offersSendPcCopy;
         OffersReceivePcCopy = offersReceivePcCopy;
         DeleteAll = pages.DeleteAllData();
         Refresh();
+        RefreshAppearance();
     }
 
     public override string Title => UiText.ContactListTitle;
@@ -154,7 +180,9 @@ public sealed partial class ContactListViewModel : PageViewModel
         messenger.Groups.Changed += OnGroupChanged;
         messenger.GroupChats.Changed += OnGroupChatChanged;
         messenger.CopiedChats.Changed += OnCopiedChatChanged;
+        appearance.Changed += OnAppearanceChanged;
         Refresh();
+        RefreshAppearance();
     }
 
     public override void OnHidden()
@@ -167,6 +195,7 @@ public sealed partial class ContactListViewModel : PageViewModel
         messenger.Groups.Changed -= OnGroupChanged;
         messenger.GroupChats.Changed -= OnGroupChatChanged;
         messenger.CopiedChats.Changed -= OnCopiedChatChanged;
+        appearance.Changed -= OnAppearanceChanged;
     }
 
     [RelayCommand]
@@ -232,6 +261,20 @@ public sealed partial class ContactListViewModel : PageViewModel
         DeleteAll.OpenCommand.Execute(null);
     }
 
+    [RelayCommand]
+    private void CycleTheme()
+    {
+        _ = appearance.CycleTheme();
+        RefreshAppearance();
+    }
+
+    [RelayCommand]
+    private void ToggleReduceMotion()
+    {
+        appearance.ReducedMotion = !appearance.ReducedMotion;
+        RefreshAppearance();
+    }
+
     private void Open(Contact contact) => navigation.Open(pages.Conversation(contact));
 
     private void OpenGroup(Group group) => navigation.Open(pages.GroupConversation(group.Id));
@@ -251,6 +294,20 @@ public sealed partial class ContactListViewModel : PageViewModel
     private void OnConnectionChanged(object? sender, ConnectionChangedEventArgs e) => uiThread.Post(Refresh);
 
     private void OnInternetRouteChanged(object? sender, EventArgs e) => uiThread.Post(RefreshInternetRoute);
+
+    private void OnAppearanceChanged(object? sender, EventArgs e) => uiThread.Post(RefreshAppearance);
+
+    private void RefreshAppearance()
+    {
+        string themeLabel = appearance.Theme switch
+        {
+            AppTheme.Light => UiText.ThemeLight,
+            AppTheme.Dark => UiText.ThemeDark,
+            _ => UiText.ThemeSystem,
+        };
+        ThemeMenuText = Formats.With(Formats.ThemeMenu, themeLabel);
+        ReduceMotionMenuText = Formats.With(Formats.ReduceMotionMenu, appearance.ReducedMotion ? UiText.CommonOn : UiText.CommonOff);
+    }
 
     private bool CanRunTorSwitch => !IsSwitchingTor;
 

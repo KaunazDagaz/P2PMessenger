@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using Microsoft.Extensions.Logging;
 using P2PMessenger.Application;
 using P2PMessenger.Application.Background;
@@ -118,6 +119,7 @@ public partial class App : Avalonia.Application
     private AppServices CreateServices(Func<TopLevel?> topLevel)
     {
         TopLevelServices topLevelServices = new(topLevel);
+        ISettingsStore settings = platform.Settings ?? new InMemorySettingsStore();
         AppServices services = new(
             platform.CreateLocalData(),
             MessengerSetup.InMemory() with { Loggers = loggers, Failures = failures, Discovery = DiscoverySetup.LocalNetwork(platform.LocalInterfaces), Tor = platform.Tor },
@@ -127,10 +129,13 @@ public partial class App : Avalonia.Application
             platform.QrScanner ?? NoQrScanner.Instance)
         {
             Background = platform.Background,
-            TorSettings = new InternetRouteSettings(platform.Settings ?? new InMemorySettingsStore()),
+            TorSettings = new InternetRouteSettings(settings),
+            Appearance = new AppearanceSettings(settings),
             CanSendPcCopy = platform.CanSendPcCopy,
             CanReceivePcCopy = platform.CanReceivePcCopy,
         };
+        RequestedThemeVariant = ToThemeVariant(services.Appearance.Theme);
+        services.Appearance.Changed += (_, _) => services.UiThread.Post(() => RequestedThemeVariant = ToThemeVariant(services.Appearance.Theme));
         if (platform.PassphraseSetChanged is { } passphraseSetChanged)
         {
             services.PassphraseSetChanged += (_, set) => passphraseSetChanged(set);
@@ -138,4 +143,11 @@ public partial class App : Avalonia.Application
 
         return services;
     }
+
+    private static ThemeVariant ToThemeVariant(AppTheme theme) => theme switch
+    {
+        AppTheme.Light => ThemeVariant.Light,
+        AppTheme.Dark => ThemeVariant.Dark,
+        _ => ThemeVariant.Default,
+    };
 }

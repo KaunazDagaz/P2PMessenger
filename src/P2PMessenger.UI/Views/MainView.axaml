@@ -83,6 +83,7 @@
                                         IsVisible="{Binding CanLockInMaster}" />
                                 <TextBlock x:Name="MasterTitleText"
                                            Classes="apptitle"
+                                           AutomationProperties.HeadingLevel="1"
                                            Text="{Binding MasterTitle}" />
                             </DockPanel>
                         </Border>
@@ -116,6 +117,7 @@
                                     IsVisible="{Binding CanLockInBar}" />
                             <TextBlock x:Name="TitleText"
                                        Classes="apptitle"
+                                       AutomationProperties.HeadingLevel="1"
                                        Text="{Binding Title}" />
                         </DockPanel>
                     </Border>
@@ -149,6 +151,7 @@
                         <TextBlock x:Name="ErrorText"
                                    Text="{Binding ErrorMessage}"
                                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   AutomationProperties.LiveSetting="Assertive"
                                    TextWrapping="Wrap" />
                     </Border>
                     <Border x:Name="DetailPlaceholder"
@@ -162,8 +165,8 @@
                                 VerticalAlignment="Center"
                                 Data="{StaticResource IconMessage}" />
                     </Border>
-                    <ContentControl x:Name="PageHost" Content="{Binding DetailPage}" IsVisible="{Binding IsPageVisible}" />
-                    <ContentControl x:Name="LockHost" Content="{Binding LockPage}" IsVisible="{Binding IsLocked}" />
+                    <TransitioningContentControl x:Name="PageHost" Content="{Binding DetailPage}" IsVisible="{Binding IsPageVisible}" />
+                    <TransitioningContentControl x:Name="LockHost" Content="{Binding LockPage}" IsVisible="{Binding IsLocked}" />
                     <Border x:Name="DetailShade" Background="{DynamicResource ScrimBrush}" IsVisible="False" />
                 </Grid>
             </DockPanel>
@@ -171,6 +174,7 @@
                           Grid.Column="1"
                           Classes="toasts"
                           ItemsSource="{Binding ToastItems}"
+                          AutomationProperties.LiveSetting="Polite"
                           IsVisible="{Binding !IsLocked}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="vm:ToastViewModel">

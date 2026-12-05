@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
 using P2PMessenger.Application;
+using P2PMessenger.Application.Background;
 using P2PMessenger.Application.LocalData;
 using P2PMessenger.Core.Copy;
 using P2PMessenger.Tests.Shared;
@@ -101,6 +102,7 @@ internal sealed class Device : IAsyncDisposable
         TopLevelServices topLevelServices = new(() => window);
         services = new AppServices(new DatabaseLocalData(DatabasePath, keyStore), setup, new AvaloniaUiThread(), topLevelServices, topLevelServices, qrScanner)
         {
+            Appearance = new AppearanceSettings(new InMemorySettingsStore(), defaultReducedMotion: true),
             CanSendPcCopy = CanSendPcCopy,
             CanReceivePcCopy = CanReceivePcCopy,
         };

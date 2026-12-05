@@ -19,6 +19,9 @@ public sealed class Avatar : Control
         new ImmutableSolidColorBrush(Color.Parse("#475569")),
     ];
 
+    public static IReadOnlyList<Color> PaletteColors { get; } =
+        [.. Palette.Select(static brush => ((ISolidColorBrush)brush).Color)];
+
     public static readonly StyledProperty<string?> DisplayNameProperty =
         AvaloniaProperty.Register<Avatar, string?>(nameof(DisplayName));
 

@@ -1125,4 +1125,25 @@
   <data name="WindowsVcRuntimeMissingBody" xml:space="preserve">
     <value>P2PMessenger needs the Microsoft Visual C++ Redistributable (x64) to run its cryptography library on Windows. Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe or run the P2PMessenger Windows installer, then start P2PMessenger again.</value>
   </data>
+  <data name="ContactListThemeFormat" xml:space="preserve">
+    <value>Theme: {0}</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ContactListReduceMotionFormat" xml:space="preserve">
+    <value>Disable animations: {0}</value>
+  </data>
+  <data name="CommonOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="CommonOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
 </root>

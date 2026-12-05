@@ -76,7 +76,8 @@ internal sealed class UiHarness : IAsyncDisposable
         ISettingsStore? settings,
         ILoggerFactory? loggers,
         bool canSendPcCopy = false,
-        bool canReceivePcCopy = false)
+        bool canReceivePcCopy = false,
+        bool reducedMotion = true)
     {
         FakePlatform platform = new();
         LoopbackDiscovery hub = new();
@@ -98,10 +99,12 @@ internal sealed class UiHarness : IAsyncDisposable
             Tor = tor,
             Loggers = loggers ?? NullLoggerFactory.Instance,
         };
+        ISettingsStore settingsStore = settings ?? new InMemorySettingsStore();
         AppServices services = new(localData, setup, new AvaloniaUiThread(), platform, platform, platform)
         {
             Background = background,
-            TorSettings = new InternetRouteSettings(settings ?? new InMemorySettingsStore()),
+            TorSettings = new InternetRouteSettings(settingsStore),
+            Appearance = new AppearanceSettings(settingsStore, defaultReducedMotion: reducedMotion),
             CanSendPcCopy = canSendPcCopy,
             CanReceivePcCopy = canReceivePcCopy,
         };

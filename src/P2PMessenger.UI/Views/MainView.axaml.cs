@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -15,6 +17,9 @@ public partial class MainView : UserControl
     public const double CompactWidth = 560;
     public const double WideWidth = 900;
 
+    private readonly IPageTransition forwardSlide = Motion.CreateForwardSlide();
+    private readonly IPageTransition crossFade = Motion.CreateCrossFade();
+    private readonly IPageTransition lockFade = Motion.CreateLockFade();
     private INotifyPropertyChanged? shell;
     private TopLevel? topLevel;
 
@@ -42,6 +47,7 @@ public partial class MainView : UserControl
 
         ApplyWidth(Bounds.Width);
         ApplyKeyboardInset();
+        ApplyMotion();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -55,6 +61,7 @@ public partial class MainView : UserControl
         }
 
         topLevel.BackRequested += OnBackRequested;
+        topLevel.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         if (topLevel.InputPane is { } pane)
         {
             pane.StateChanged += OnInputPaneChanged;
@@ -67,6 +74,7 @@ public partial class MainView : UserControl
         if (topLevel is not null)
         {
             topLevel.BackRequested -= OnBackRequested;
+            topLevel.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
             if (topLevel.InputPane is { } pane)
             {
                 pane.StateChanged -= OnInputPaneChanged;
@@ -126,8 +134,92 @@ public partial class MainView : UserControl
         {
             ApplyKeyboardInset();
         }
+        else if (e.PropertyName is nameof(MainViewModel.ReducedMotion) or nameof(MainViewModel.LastNavigationMotion))
+        {
+            ApplyMotion();
+        }
 
         Dispatcher.UIThread.Post(UpdateDialogState, DispatcherPriority.Loaded);
+    }
+
+    private void ApplyMotion()
+    {
+        MainViewModel? main = DataContext as MainViewModel;
+        bool reduced = main is { ReducedMotion: true };
+        Classes.Set("motion", !reduced);
+        Classes.Set("reducedMotion", reduced);
+
+        if (reduced || main is null)
+        {
+            Motion.CancelAndReset(PageHost);
+            Motion.CancelAndReset(LockHost);
+            return;
+        }
+
+        LockHost.PageTransition = lockFade;
+        switch (main.LastNavigationMotion)
+        {
+            case NavigationMotion.Forward:
+                PageHost.PageTransition = forwardSlide;
+                PageHost.IsTransitionReversed = false;
+                break;
+            case NavigationMotion.Backward:
+                PageHost.PageTransition = forwardSlide;
+                PageHost.IsTransitionReversed = true;
+                break;
+            case NavigationMotion.CrossFade:
+                PageHost.PageTransition = crossFade;
+                PageHost.IsTransitionReversed = false;
+                break;
+            default:
+                Motion.CancelAndReset(PageHost);
+                break;
+        }
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() || DataContext is not MainViewModel main || main.IsLocked)
+        {
+            return;
+        }
+
+        bool hasModalDialog = this.GetVisualDescendants().OfType<Dialog>().Any(static dialog => dialog.IsShown && !dialog.IsMenu);
+        if (hasModalDialog)
+        {
+            return;
+        }
+
+        bool commandModifier = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+        if (commandModifier && e.Key == Key.F)
+        {
+            TextBox? searchBox = this.GetVisualDescendants().OfType<TextBox>()
+                .FirstOrDefault(static box => string.Equals(box.Name, "SearchBox", StringComparison.Ordinal) && box.IsEffectivelyVisible);
+            if (searchBox is not null)
+            {
+                searchBox.Focus();
+                searchBox.SelectAll();
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (commandModifier && e.Key == Key.L)
+        {
+            if (main.LockCommand.CanExecute(null))
+            {
+                main.LockCommand.Execute(null);
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if ((e.KeyModifiers & KeyModifiers.Alt) != 0 && e.Key == Key.Left && main.TryGoBack())
+        {
+            e.Handled = true;
+        }
     }
 
     private void UpdateDialogState()

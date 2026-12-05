@@ -78,7 +78,7 @@ public sealed class DesignSystemTests
             "AppBackgroundBrush", "SurfaceBrush", "SurfaceAltBrush", "SurfaceHoverBrush", "OutlineBrush", "TextPrimaryBrush",
             "TextMutedBrush", "AccentBrush", "AccentSoftBrush", "AccentTextBrush", "OnAccentBrush", "SuccessBrush",
             "SuccessSoftBrush", "SuccessTextBrush", "WarningBrush", "WarningSoftBrush", "WarningTextBrush", "DangerBrush",
-            "DangerSoftBrush", "DangerTextBrush", "BubbleOwnBrush", "BubbleOwnTextBrush", "BubbleTheirsBrush", "DisabledTextBrush", "ScrimBrush",
+            "DangerHoverBrush", "OnDangerBrush", "DangerSoftBrush", "DangerTextBrush", "BubbleOwnBrush", "BubbleOwnTextBrush", "BubbleTheirsBrush", "DisabledTextBrush", "ScrimBrush",
         ];
 
         foreach (string key in keys)
@@ -168,4 +168,80 @@ public sealed class DesignSystemTests
 
         Assert.Equal(400, inner.Bounds.Width, 1);
     }
+
+    [AvaloniaTheory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public void Tokens_EachTheme_MeetsWcagAaContrastForAllTextPairs(string theme)
+    {
+        ThemeVariant variant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+        (string Foreground, string Background)[] pairs =
+        [
+            ("TextPrimaryBrush", "AppBackgroundBrush"),
+            ("TextPrimaryBrush", "SurfaceBrush"),
+            ("TextPrimaryBrush", "SurfaceAltBrush"),
+            ("TextPrimaryBrush", "BubbleTheirsBrush"),
+            ("TextMutedBrush", "AppBackgroundBrush"),
+            ("TextMutedBrush", "SurfaceBrush"),
+            ("TextMutedBrush", "SurfaceAltBrush"),
+            ("OnAccentBrush", "AccentBrush"),
+            ("OnAccentBrush", "AccentHoverBrush"),
+            ("OnAccentBrush", "AccentPressedBrush"),
+            ("AccentTextBrush", "SurfaceBrush"),
+            ("AccentTextBrush", "AccentSoftBrush"),
+            ("SuccessTextBrush", "SuccessSoftBrush"),
+            ("WarningTextBrush", "WarningSoftBrush"),
+            ("DangerTextBrush", "DangerSoftBrush"),
+            ("OnDangerBrush", "DangerHoverBrush"),
+            ("BubbleOwnTextBrush", "BubbleOwnBrush"),
+        ];
+
+        foreach ((string foregroundKey, string backgroundKey) in pairs)
+        {
+            Color foreground = BrushColor(foregroundKey, variant);
+            Color background = BrushColor(backgroundKey, variant);
+            double ratio = ContrastRatio(foreground, background);
+            Assert.True(ratio >= 4.5, $"{theme}: {foregroundKey} on {backgroundKey} has contrast {ratio:F2}:1 (< 4.5:1).");
+        }
+    }
+
+    [Fact]
+    public void Avatar_PaletteColours_MeetWcagAaContrastAgainstWhite()
+    {
+        Assert.NotEmpty(Avatar.PaletteColors);
+        foreach (Color color in Avatar.PaletteColors)
+        {
+            double ratio = ContrastRatio(Colors.White, color);
+            Assert.True(ratio >= 4.5, $"Avatar color {color} has contrast {ratio:F2}:1 against white (< 4.5:1).");
+        }
+    }
+
+    private static Color BrushColor(string key, ThemeVariant variant)
+    {
+        Assert.True(Avalonia.Application.Current!.TryGetResource(key, variant, out object? value), $"{key} is missing.");
+        return Assert.IsAssignableFrom<ISolidColorBrush>(value).Color;
+    }
+
+    private static double ContrastRatio(Color first, Color second)
+    {
+        double l1 = RelativeLuminance(first);
+        double l2 = RelativeLuminance(second);
+        if (l1 < l2)
+        {
+            (l1, l2) = (l2, l1);
+        }
+
+        return (l1 + 0.05) / (l2 + 0.05);
+    }
+
+    private static double RelativeLuminance(Color color)
+    {
+        double r = Linearize(color.R / 255.0);
+        double g = Linearize(color.G / 255.0);
+        double b = Linearize(color.B / 255.0);
+        return (0.2126 * r) + (0.7152 * g) + (0.0722 * b);
+    }
+
+    private static double Linearize(double channel) =>
+        channel <= 0.03928 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
 }

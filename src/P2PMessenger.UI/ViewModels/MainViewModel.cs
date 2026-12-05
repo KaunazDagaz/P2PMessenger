@@ -47,6 +47,9 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
     [NotifyCanExecuteChangedFor(nameof(LockCommand))]
     private bool isMessengerRunning;
 
+    [ObservableProperty]
+    private NavigationMotion lastNavigationMotion;
+
     public MainViewModel(AppServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -58,6 +61,7 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
         services.StoresOpened += OnStoresOpened;
         services.ProtectionChanged += OnProtectionChanged;
         services.Lock.Changed += OnLockChanged;
+        services.Appearance.Changed += OnAppearanceChanged;
     }
 
     public Pages Pages { get; }
@@ -91,6 +95,8 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
     public bool CanLockInBar => CanLock && !IsSplit;
 
     public bool CanLockInMaster => CanLock && IsSplit;
+
+    public bool ReducedMotion => services.Appearance.ReducedMotion;
 
     public bool TryGoBack()
     {
@@ -151,6 +157,7 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
         ArgumentNullException.ThrowIfNull(page);
 
         pages.Push(page);
+        LastNavigationMotion = NavigationMotion.Forward;
         Show(page);
     }
 
@@ -166,6 +173,7 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
             }
 
             pages.Push(page);
+            LastNavigationMotion = NavigationMotion.CrossFade;
             Show(page);
             return;
         }
@@ -179,6 +187,7 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
 
         _ = pages.TryPop(out _);
         pages.Push(page);
+        LastNavigationMotion = NavigationMotion.CrossFade;
         Show(page);
     }
 
@@ -188,6 +197,7 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
 
         pages.Clear();
         pages.Push(page);
+        LastNavigationMotion = NavigationMotion.CrossFade;
         Show(page);
     }
 
@@ -200,6 +210,7 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
         }
 
         _ = pages.Pop();
+        LastNavigationMotion = NavigationMotion.Backward;
         Show(pages.Peek());
     }
 
@@ -288,6 +299,9 @@ public sealed partial class MainViewModel : ViewModelBase, INavigationService
 
         LockPage = locked ? Pages.Unlock(false, services.Lock.UnlockAsync) : null;
     });
+
+    private void OnAppearanceChanged(object? sender, EventArgs e) =>
+        services.UiThread.Post(() => OnPropertyChanged(nameof(ReducedMotion)));
 
     private void OnContactChanged(object? sender, ContactChangedEventArgs e)
     {
