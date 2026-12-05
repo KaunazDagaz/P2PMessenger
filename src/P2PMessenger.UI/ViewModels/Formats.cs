@@ -67,6 +67,8 @@ internal static class Formats
     public static readonly CompositeFormat SendCopyCandidateGroupTruncated = CompositeFormat.Parse(UiText.SendCopyCandidateGroupTruncatedFormat);
     public static readonly CompositeFormat SendCopySending = CompositeFormat.Parse(UiText.SendCopySendingFormat);
     public static readonly CompositeFormat SendCopyCompleted = CompositeFormat.Parse(UiText.SendCopyCompletedFormat);
+    public static readonly CompositeFormat ThemeMenu = CompositeFormat.Parse(UiText.ContactListThemeFormat);
+    public static readonly CompositeFormat ReduceMotionMenu = CompositeFormat.Parse(UiText.ContactListReduceMotionFormat);
 
     public static string With(CompositeFormat format, object? argument) => string.Format(CultureInfo.CurrentCulture, format, argument);
 

@@ -31,6 +31,7 @@ public sealed class Dialog : ContentControl
 
     private Border? scrim;
     private Border? card;
+    private IInputElement? previousFocus;
 
     static Dialog()
     {
@@ -88,6 +89,7 @@ public sealed class Dialog : ContentControl
     {
         base.OnAttachedToVisualTree(e);
 
+        PseudoClasses.Set(":open", IsOpen);
         if (IsOpen)
         {
             RaiseEvent(new RoutedEventArgs(OpenChangedEvent, this));
@@ -125,6 +127,15 @@ public sealed class Dialog : ContentControl
 
     private void OnOpenChanged()
     {
+        PseudoClasses.Set(":open", IsOpen);
+        if (IsOpen && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is { } focused)
+        {
+            if (focused is not Visual visual || !this.IsVisualAncestorOf(visual))
+            {
+                previousFocus = focused;
+            }
+        }
+
         RaiseEvent(new RoutedEventArgs(OpenChangedEvent, this));
         Dispatcher.UIThread.Post(RestoreFocus, DispatcherPriority.Input);
     }
@@ -139,7 +150,19 @@ public sealed class Dialog : ContentControl
 
         if (TopLevel.GetTopLevel(this) is { } root)
         {
-            root.GetVisualDescendants().OfType<Dialog>().LastOrDefault(static dialog => dialog.IsOpen && dialog.IsEffectivelyVisible)?.card?.Focus();
+            Dialog? remaining = root.GetVisualDescendants().OfType<Dialog>().LastOrDefault(static dialog => dialog.IsOpen && dialog.IsEffectivelyVisible);
+            if (remaining is not null)
+            {
+                remaining.card?.Focus();
+                return;
+            }
         }
+
+        if (previousFocus is Control prior && prior.IsAttachedToVisualTree() && prior.IsEffectivelyVisible && prior.Focusable)
+        {
+            prior.Focus();
+        }
+
+        previousFocus = null;
     }
 }

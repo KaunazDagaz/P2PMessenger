@@ -95,6 +95,8 @@ public sealed class AppServices : IAsyncDisposable
 
     public InternetRouteSettings TorSettings { get; init; } = new(new InMemorySettingsStore());
 
+    public AppearanceSettings Appearance { get; init; } = new(new InMemorySettingsStore());
+
     public bool OffersTor => initialSetup.Tor is { IsInBuild: true };
 
     public bool CanSendPcCopy { get; init; }
@@ -170,6 +172,7 @@ public sealed class AppServices : IAsyncDisposable
             deleted = await localData.DeleteAllAsync(cancellationToken).ConfigureAwait(false);
             deleted &= initialSetup.Tor?.DeleteData() ?? true;
             TorSettings.Reset();
+            Appearance.NotifyReset();
             identities = null;
             Mode = null;
             OpenStatus = null;

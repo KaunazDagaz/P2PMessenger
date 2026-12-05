@@ -28,6 +28,7 @@
                 <TextBlock x:Name="ErrorText"
                            Text="{Binding ErrorMessage}"
                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           AutomationProperties.LiveSetting="Assertive"
                            TextWrapping="Wrap" />
             </Border>
             <WrapPanel Classes="actions">

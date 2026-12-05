@@ -15,7 +15,9 @@
                             VerticalAlignment="Center"
                             Data="{StaticResource IconShieldCheck}" />
                 </Border>
-                <TextBlock Classes="hero centered" Text="{x:Static res:UiText.AppWelcomeTitle}" />
+                <TextBlock Classes="hero centered"
+                           AutomationProperties.HeadingLevel="1"
+                           Text="{x:Static res:UiText.AppWelcomeTitle}" />
             </StackPanel>
             <Border Classes="card">
                 <StackPanel Spacing="16">
@@ -78,6 +80,7 @@
                 <TextBlock x:Name="ErrorText"
                            Text="{Binding ErrorMessage}"
                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           AutomationProperties.LiveSetting="Assertive"
                            TextWrapping="Wrap" />
             </Border>
         </StackPanel>

@@ -178,7 +178,7 @@ Release builds bundle C tor from the official Tor Expert Bundle:
 
 5. Icons
 --------
-The 28 stroke icons of the user interface (src/P2PMessenger.UI/Styles/Icons.axaml) are drawn after the
+The 30 stroke icons of the user interface (src/P2PMessenger.UI/Styles/Icons.axaml) are drawn after the
 Feather icon set (https://feathericons.com/), MIT License, Copyright (c) 2013-2023 Cole Bemis. The MIT
 License text in section 6 applies, with that copyright notice.
 

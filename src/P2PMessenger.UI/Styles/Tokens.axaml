@@ -22,6 +22,8 @@
             <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF2DC" />
             <SolidColorBrush x:Key="WarningTextBrush" Color="#8A4B08" />
             <SolidColorBrush x:Key="DangerBrush" Color="#D92D20" />
+            <SolidColorBrush x:Key="DangerHoverBrush" Color="#B42318" />
+            <SolidColorBrush x:Key="OnDangerBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="DangerSoftBrush" Color="#FDECEA" />
             <SolidColorBrush x:Key="DangerTextBrush" Color="#B42318" />
             <SolidColorBrush x:Key="BubbleOwnBrush" Color="#2F5BEA" />
@@ -41,8 +43,8 @@
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E7ECF4" />
             <SolidColorBrush x:Key="TextMutedBrush" Color="#A0ABBD" />
             <SolidColorBrush x:Key="AccentBrush" Color="#3B66F0" />
-            <SolidColorBrush x:Key="AccentHoverBrush" Color="#4D75F5" />
-            <SolidColorBrush x:Key="AccentPressedBrush" Color="#2F5BEA" />
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#2D58E6" />
+            <SolidColorBrush x:Key="AccentPressedBrush" Color="#2347C4" />
             <SolidColorBrush x:Key="AccentSoftBrush" Color="#1C2750" />
             <SolidColorBrush x:Key="AccentTextBrush" Color="#9DB5FF" />
             <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
@@ -53,6 +55,8 @@
             <SolidColorBrush x:Key="WarningSoftBrush" Color="#352610" />
             <SolidColorBrush x:Key="WarningTextBrush" Color="#FBBF4D" />
             <SolidColorBrush x:Key="DangerBrush" Color="#F04438" />
+            <SolidColorBrush x:Key="DangerHoverBrush" Color="#C8281D" />
+            <SolidColorBrush x:Key="OnDangerBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="DangerSoftBrush" Color="#3A1816" />
             <SolidColorBrush x:Key="DangerTextBrush" Color="#FF9A90" />
             <SolidColorBrush x:Key="BubbleOwnBrush" Color="#3B66F0" />

@@ -526,6 +526,24 @@ namespace P2PMessenger.UI.Resources {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Off.
+        /// </summary>
+        public static string CommonOff {
+            get {
+                return ResourceManager.GetString("CommonOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to On.
+        /// </summary>
+        public static string CommonOn {
+            get {
+                return ResourceManager.GetString("CommonOn", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Working….
         /// </summary>
         public static string CommonWorking {
@@ -679,6 +697,15 @@ namespace P2PMessenger.UI.Resources {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Disable animations: {0}.
+        /// </summary>
+        public static string ContactListReduceMotionFormat {
+            get {
+                return ResourceManager.GetString("ContactListReduceMotionFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Clear.
         /// </summary>
         public static string ContactListSearchClear {
@@ -711,6 +738,15 @@ namespace P2PMessenger.UI.Resources {
         public static string ContactListSettingsHeading {
             get {
                 return ResourceManager.GetString("ContactListSettingsHeading", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Theme: {0}.
+        /// </summary>
+        public static string ContactListThemeFormat {
+            get {
+                return ResourceManager.GetString("ContactListThemeFormat", resourceCulture);
             }
         }
 
@@ -3240,6 +3276,33 @@ namespace P2PMessenger.UI.Resources {
         public static string StorageTryAgain {
             get {
                 return ResourceManager.GetString("StorageTryAgain", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Dark.
+        /// </summary>
+        public static string ThemeDark {
+            get {
+                return ResourceManager.GetString("ThemeDark", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Light.
+        /// </summary>
+        public static string ThemeLight {
+            get {
+                return ResourceManager.GetString("ThemeLight", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to System.
+        /// </summary>
+        public static string ThemeSystem {
+            get {
+                return ResourceManager.GetString("ThemeSystem", resourceCulture);
             }
         }
 

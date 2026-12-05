@@ -47,6 +47,16 @@
                                 Content="{x:Static res:UiText.ContactListNetwork}"
                                 Command="{Binding NetworkCommand}"
                                 IsVisible="{x:Static s:BuildInfo.IsDebug}" />
+                        <Button x:Name="ThemeButton"
+                                Classes="menuitem iconic"
+                                c:Icons.Glyph="{StaticResource IconMoon}"
+                                Content="{Binding ThemeMenuText}"
+                                Command="{Binding CycleThemeCommand}" />
+                        <Button x:Name="ReduceMotionButton"
+                                Classes="menuitem iconic"
+                                c:Icons.Glyph="{StaticResource IconActivity}"
+                                Content="{Binding ReduceMotionMenuText}"
+                                Command="{Binding ToggleReduceMotionCommand}" />
                         <Border Classes="separator" />
                         <Button x:Name="DeleteAllDataButton"
                                 Classes="menuitem iconic danger"
